@@ -8,6 +8,7 @@ using Xunit;
 // Namespaces exactos extra��dos del backend de PuntoSabor
 using PuntoSabor_Backend.Auth.Domain.Model;
 using PuntoSabor_Backend.Discovery.Domain.Model;
+using PuntoSabor_Backend.Discovery.Infrastructure.Persistence.EFC.Repositories;
 using PuntoSabor_Backend.Favorites.Domain.Model;
 using PuntoSabor_Backend.Memberships.Domain.Model;
 using PuntoSabor_Backend.Promotions.Domain.Model;
@@ -266,6 +267,43 @@ namespace PuntoSabor_Backend.Tests
             Assert.Single(promosActivas); // pero solo una sigue activa
             Assert.Equal(promoVigente.Id, promosActivas.First().Id);
             Assert.False(promoAgotada.IsActive, "La promoción que alcanzó su MaxUses no debe considerarse activa.");
+        }
+
+        #endregion
+
+        #region TBS-03: Fecha de última actualización visible en el perfil del huarique
+
+        [Fact]
+        public async Task TBS03_ActualizarHuarique_DebeRefrescarUpdatedAt()
+        {
+            // ===== ARRANGE (Organizar) =====
+            using var context = GetInMemoryDbContext();
+
+            var huarique = new Huarique
+            {
+                Id = 20,
+                Name = "El Rincón del Chicharrón",
+                Category = "Criolla",
+                District = "Surco"
+            };
+
+            context.Huariques.Add(huarique);
+            await context.SaveChangesAsync();
+
+            Assert.Null(huarique.UpdatedAt); // aún no ha sido editado
+
+            var repository = new HuariqueRepository(context);
+            var antesDeActualizar = DateTime.UtcNow;
+
+            // ===== ACT (Actuar) =====
+            // Edición parcial del perfil, como la haría el dueño desde el frontend.
+            await repository.PatchAsync(huarique, new Dictionary<string, object> { ["description"] = "Ahora con delivery." });
+            await context.SaveChangesAsync();
+
+            // ===== ASSERT (Verificar) =====
+            Assert.NotNull(huarique.UpdatedAt);
+            Assert.True(huarique.UpdatedAt >= antesDeActualizar,
+                "UpdatedAt debe reflejar el momento real de la edición, no quedar en null.");
         }
 
         #endregion

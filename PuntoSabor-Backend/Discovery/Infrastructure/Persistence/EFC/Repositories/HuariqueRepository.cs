@@ -92,6 +92,7 @@ public class HuariqueRepository(AppDbContext context) : IHuariqueRepository
                 case "dineinavailable":   huarique.DineInAvailable = Convert.ToBoolean(value); break;            }
         }
 
+        huarique.UpdatedAt = DateTime.UtcNow;
         context.Huariques.Update(huarique);
         return Task.CompletedTask;
     }
