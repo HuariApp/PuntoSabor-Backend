@@ -2,11 +2,10 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-COPY PuntoSabor-Backend.sln .
 COPY PuntoSabor-Backend/ ./PuntoSabor-Backend/
 
-RUN dotnet restore
-RUN dotnet publish -c Release -o /app
+RUN dotnet restore PuntoSabor-Backend/PuntoSabor-Backend.csproj
+RUN dotnet publish PuntoSabor-Backend/PuntoSabor-Backend.csproj -c Release -o /app
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
